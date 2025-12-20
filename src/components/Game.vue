@@ -36,6 +36,7 @@
           <span>剩余：{{ remainingPairs }} 对</span>
         </div>
         <button @click="restartGame" class="restart-btn">重新开始</button>
+        <button @click="togglePause" class="pause-btn">{{ isPaused ? '继续' : '暂停' }}</button>
       </div>
 
       <!-- 技能栏 -->
@@ -63,26 +64,42 @@
       </div>
 
       <!-- 游戏棋盘 -->
-      <div
-        class="game-board"
-        :style="{
-          gridTemplateColumns: `repeat(${boardSize}, 80px)`,
-          gridTemplateRows: `repeat(${boardSize}, 80px)`
-        }"
-      >
+      <div class="board-wrapper">
         <div
-          v-for="(cell, index) in gameBoard"
-          :key="index"
-          :class="['cell', {
-            empty: cell === null,
-            selected: selectedCell === index,
-            matched: matchedCells.includes(index)
-          }]"
-          @click="selectCell(index)"
+          class="game-board"
+          :style="{
+            gridTemplateColumns: `repeat(${boardSize}, 80px)`,
+            gridTemplateRows: `repeat(${boardSize}, 80px)`
+          }"
         >
-          <div v-if="cell !== null" class="cell-content">
-            {{ getCellContent(cell) }}
+          <div
+            v-for="(cell, index) in gameBoard"
+            :key="index"
+            :class="['cell', {
+              empty: cell === null,
+              selected: selectedCell === index,
+              matched: matchedCells.includes(index)
+            }]"
+            @click="selectCell(index)"
+          >
+            <div v-if="cell !== null" class="cell-content">
+              {{ getCellContent(cell) }}
+            </div>
           </div>
+        </div>
+        <!-- 暂停遮罩 -->
+        <div v-if="isPaused" class="board-overlay"></div>
+      </div>
+    </div>
+
+    <!-- 暂停弹窗 -->
+    <div v-if="isPaused" class="pause-modal">
+      <div class="modal-content">
+        <h2 class="pause-title">游戏暂停</h2>
+        <div class="pause-buttons">
+          <button @click="togglePause" class="resume-btn">继续</button>
+          <button @click="restartGame" class="restart-btn">重新开始</button>
+          <button @click="backToStart" class="back-btn">返回首页</button>
         </div>
       </div>
     </div>
@@ -117,6 +134,7 @@ const remainingTime = ref(60)
 const totalTime = ref(0)
 const isWin = ref(false)
 const bestTime = ref(0)
+const isPaused = ref(false)
 
 // 配置选项
 const selectedTheme = ref('fruit')
@@ -238,6 +256,7 @@ const checkPath = (index1, index2) => {
 
 // 选择单元格
 const selectCell = (index) => {
+  if (isPaused.value) return
   if (gameBoard.value[index] === null || matchedCells.value.includes(index)) return
 
   if (selectedCell.value === null) {
@@ -273,6 +292,7 @@ const selectCell = (index) => {
 
 // 使用技能
 const useSkill = (index) => {
+  if (isPaused.value) return
   const skill = skills.value[index]
   if (skill.cooldown > 0) return
 
@@ -347,6 +367,7 @@ const endGame = (win) => {
 
 // 重新开始
 const restartGame = () => {
+  isPaused.value = false
   if (timer) clearInterval(timer)
   if (skillTimer) clearInterval(skillTimer)
   initGame()
@@ -355,9 +376,49 @@ const restartGame = () => {
 
 // 返回首页
 const backToStart = () => {
+  isPaused.value = false
   if (timer) clearInterval(timer)
   if (skillTimer) clearInterval(skillTimer)
   gameState.value = 'start'
+}
+
+// 暂停/继续功能
+const togglePause = () => {
+  isPaused.value = !isPaused.value
+
+  // 播放音效
+  playEffect(isPaused.value ? 'pause' : 'resume')
+
+  if (isPaused.value) {
+    // 暂停时清除定时器
+    if (timer) {
+      clearInterval(timer)
+      timer = null
+    }
+    if (skillTimer) {
+      clearInterval(skillTimer)
+      skillTimer = null
+    }
+  } else {
+    // 继续时重新启动定时器
+    timer = setInterval(() => {
+      remainingTime.value--
+      totalTime.value++
+
+      if (remainingTime.value <= 0) {
+        endGame(false)
+      }
+    }, 1000)
+
+    skillTimer = setInterval(() => {
+      skills.value.forEach(skill => {
+        if (skill.cooldown > 0) {
+          skill.cooldown -= 0.1
+          if (skill.cooldown < 0) skill.cooldown = 0
+        }
+      })
+    }, 100)
+  }
 }
 
 // 播放音效和动画效果
@@ -464,6 +525,15 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
+.pause-btn {
+  padding: 8px 16px;
+  background: #f39c12;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
 /* 技能栏 */
 .skills-bar {
   display: flex;
@@ -563,6 +633,73 @@ onUnmounted(() => {
     opacity: 0;
     visibility: hidden;
   }
+}
+
+/* 棋盘包装器和遮罩 */
+.board-wrapper {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.board-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* 暂停弹窗 */
+.pause-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white;
+  padding: 40px;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  text-align: center;
+}
+
+.pause-title {
+  font-size: 32px;
+  color: #333;
+  margin-bottom: 30px;
+}
+
+.pause-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.resume-btn {
+  padding: 12px 24px;
+  background: #00b894;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.resume-btn:hover {
+  background: #00a885;
 }
 
 /* 结束界面 */

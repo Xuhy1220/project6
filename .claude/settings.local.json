@@ -10,7 +10,8 @@
       "Bash(npm run build:*)",
       "Bash(head:*)",
       "Bash(grep:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(tree:*)"
     ]
   }
 }
