@@ -172,11 +172,13 @@ const initGame = () => {
   const size = boardSize.value
   const totalCells = size * size
   const pairs = Math.floor(totalCells / 2)
+  const themeItems = themes[selectedTheme.value]
 
-  // 创建成对的单元格类型
+  // 创建成对的单元格类型 - 使用主题数组的索引，确保相同内容的元素类型相同
   const types = []
   for (let i = 0; i < pairs; i++) {
-    types.push(i, i)
+    const type = i % themeItems.length
+    types.push(type, type)
   }
 
   // 随机洗牌
