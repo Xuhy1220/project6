@@ -8,6 +8,7 @@
 import Game from './components/Game.vue'
 </script>
 
+
 <style scoped>
 .app-container {
   width: 100%;
