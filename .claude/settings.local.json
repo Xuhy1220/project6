@@ -4,7 +4,14 @@
       "Bash(npm install)",
       "Bash(npm run dev)",
       "Bash(pkill:*)",
-      "Bash(taskkill:*)"
+      "Bash(taskkill:*)",
+      "Bash(npm run build)",
+      "Bash(node:*)",
+      "Bash(npm run build:*)",
+      "Bash(head:*)",
+      "Bash(grep:*)",
+      "Bash(cat:*)",
+      "Bash(tree:*)"
     ]
   }
 }
